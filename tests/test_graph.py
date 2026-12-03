@@ -1,5 +1,3 @@
-import pytest
-pytest.importorskip('langgraph')
 from incidentops.graph import build_graph
 
 def test_graph():

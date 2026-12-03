@@ -1,12 +1,12 @@
 import os
-from typing import Literal
+from .models.schemas import Scenario
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 from .core import Store
 from .graph import build_graph
 app=FastAPI(title='IncidentOps simulation')
 class Incident(BaseModel):
-    scenario: Literal['memory','dependency']
+    scenario: Scenario
 class Decision(BaseModel):
     approve: bool
     actor: str

@@ -1,6 +1,5 @@
-# Local debugging runbook
-- API unavailable: check `curl http://127.0.0.1:8000/health` and Uvicorn output.
-- Graph failure: run `python -m pytest tests/test_graph.py -v`; inspect traceback and node inputs.
-- Duplicate approval: expected HTTP 409; inspect GET incident status and audit.
-- Bedrock failure: verify AWS identity, region, model access and IAM permissions. Unset BEDROCK_MODEL_ID to return to deterministic mode. Do not log credentials.
-- SQLite locking: inspect concurrent requests; retry only after confirming incident status.
+# Runbook
+
+Run python -m pytest -q. Start uvicorn incidentops.api:app --host 127.0.0.1 --port 8000. Inspect /docs and /health.
+For an unknown incident, inspect report.trace, attempts=2, escalated=true and action=escalate. A decision returns 409.
+For provider failures inspect incidentops.agents warning logs (exception type only), AWS region, model access and IAM; unset BEDROCK_MODEL_ID for mock mode. No AWS is needed for tests. Do not expose the unauthenticated local API.

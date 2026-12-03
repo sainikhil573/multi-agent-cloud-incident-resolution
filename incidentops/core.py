@@ -3,18 +3,17 @@ import sqlite3, json, uuid
 from contextlib import closing
 from pathlib import Path
 
-SCENARIOS = {
-    'memory': {'metrics': {'memory_percent': 98}, 'logs': ['OOMKilled: worker exceeded memory limit'], 'cause': 'Memory exhaustion', 'action': 'simulate_restart_worker'},
-    'dependency': {'metrics': {'http_503_percent': 45}, 'logs': ['Upstream dependency unavailable'], 'cause': 'Upstream dependency failure', 'action': 'observe_only'},
-}
+from .scenarios import load
+from .providers.mock import supported
 
 def evidence(scenario):
-    item = SCENARIOS[scenario]
-    return {'metrics': item['metrics'].copy(), 'logs': item['logs'][:]}
+    return load(scenario)
 
 def diagnose(scenario):
-    item = SCENARIOS[scenario]
-    return {'scenario': scenario, **evidence(scenario), 'cause': item['cause'], 'action': item['action']}
+    data = evidence(scenario)
+    result = supported(data["metrics"], data["logs"])
+    action = "escalate" if result["confidence"] == "low" else ("simulate_restart_worker" if result["cause"] == "Memory exhaustion" else "observe_only")
+    return {"scenario": scenario, **data, **result, "action": action}
 
 class Store:
     def __init__(self, path: str | Path):
@@ -25,7 +24,7 @@ class Store:
     def create(self, report):
         ident = str(uuid.uuid4())
         with closing(sqlite3.connect(self.path)) as db, db:
-            db.execute('INSERT INTO incidents VALUES (?,?,?)', (ident,json.dumps(report),'pending'))
+            db.execute('INSERT INTO incidents VALUES (?,?,?)', (ident,json.dumps(report),'escalated' if report.get('escalated') or report.get('action') == 'escalate' else 'pending'))
             db.execute('INSERT INTO audit(incident,event,actor) VALUES (?,?,?)',(ident,'created','system'))
         return self.get(ident)
     def get(self, ident):

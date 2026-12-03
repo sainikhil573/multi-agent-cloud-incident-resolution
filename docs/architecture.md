@@ -1,5 +1,7 @@
-# Architecture and engineering roadmap
+# Phase 2: specialist workflow
 
-State flows through four LangGraph nodes; deterministic policy owns the action, never the model. SQLite transactions prevent duplicate decisions. The reviewer name is supplied by the caller and is not authenticated. The audit is transactional but not immutable against database administrators.
+Six specialist components run in a LangGraph state machine. The supervisor starts an investigation, collects synthetic metrics and logs sequentially, invokes a configurable diagnosis provider, maps the diagnosis to an allowlisted action and validates evidence against explicit rules. It finishes when valid or escalates after two attempts. Trace names are persisted in the incident report; Python logging emits node and attempt metadata.
 
-Next milestones: connect the graph to the MCP client; implement authenticated approvals and durable graph checkpoints; add read-only CloudWatch adapters with least-privilege IAM; test timeouts, retries and malicious log content; add metrics and traces; implement sandbox remediation with post-action validation; record reproducible dependency locks and benchmark actual outcomes. Do not claim any of these are implemented yet.
+The mock provider is rule-based; optional Bedrock uses Converse and strict JSON validation, not tool calling. Evidence validation uses a limited rule catalog; it is not a general-purpose incident reasoning system. Escalated incidents cannot be approved. The existing SQLite transaction prevents duplicate decisions. Reviewer identity is still unauthenticated; no infrastructure mutation occurs.
+
+Next phase: MCP client integration. Later: authenticated approval, live read-only adapters, telemetry, sandbox actions and integration benchmarks.

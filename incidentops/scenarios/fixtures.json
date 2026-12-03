@@ -1,0 +1,50 @@
+{
+  "memory": {
+    "metrics": {
+      "memory_percent": 98
+    },
+    "logs": [
+      "OOMKilled: worker exceeded memory limit"
+    ]
+  },
+  "dependency": {
+    "metrics": {
+      "http_503_percent": 45
+    },
+    "logs": [
+      "Upstream dependency unavailable"
+    ]
+  },
+  "cpu": {
+    "metrics": {
+      "cpu_percent": 99
+    },
+    "logs": [
+      "CPU throttling detected"
+    ]
+  },
+  "disk": {
+    "metrics": {
+      "disk_percent": 99
+    },
+    "logs": [
+      "No space left on device"
+    ]
+  },
+  "database": {
+    "metrics": {
+      "connection_pool_percent": 100
+    },
+    "logs": [
+      "Database connection timeout"
+    ]
+  },
+  "unknown": {
+    "metrics": {
+      "cpu_percent": 42
+    },
+    "logs": [
+      "Unclassified event"
+    ]
+  }
+}

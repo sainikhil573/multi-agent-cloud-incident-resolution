@@ -1,26 +1,30 @@
-from typing import TypedDict
 from langgraph.graph import StateGraph, START, END
-from .core import evidence, diagnose
+from .models.state import State
+from .agents import supervisor, infrastructure, log_analysis, root_cause, remediation, validator
+from .providers.mock import MockProvider
 
-class State(TypedDict, total=False):
-    scenario: str
-    metrics: dict
-    logs: list[str]
-    cause: str
-    action: str
-    model_note: str
-
-def build_graph(model_id=None):
-    def infrastructure(s): return {'metrics': evidence(s['scenario'])['metrics']}
-    def logs(s): return {'logs': evidence(s['scenario'])['logs']}
-    def root_cause(s):
-        report=diagnose(s['scenario'])
-        return {'cause':report['cause'],'action':report['action']}
-    def recommendation(s):
-        if not model_id: return {'model_note':'Deterministic simulation; no LLM invoked.'}
-        from .bedrock import explain
-        return {'model_note':explain(s,model_id)}
-    g=StateGraph(State)
-    for name,fn in [('infrastructure',infrastructure),('logs',logs),('root_cause',root_cause),('recommendation',recommendation)]: g.add_node(name,fn)
-    for a,b in zip([START,'infrastructure','logs','root_cause','recommendation'],['infrastructure','logs','root_cause','recommendation',END]): g.add_edge(a,b)
+def build_graph(model_id=None, provider=None):
+    if provider is None:
+        if model_id:
+            from .providers.bedrock import BedrockProvider
+            try:
+                provider = BedrockProvider(model_id)
+            except Exception:
+                class Unavailable:
+                    def diagnose(self, metrics, logs):
+                        raise RuntimeError("Provider unavailable")
+                provider = Unavailable()
+        else:
+            provider = MockProvider()
+    g = StateGraph(State)
+    for name, fn in [
+        ("supervisor", supervisor.run), ("infrastructure", infrastructure.run),
+        ("log_analysis", log_analysis.run), ("root_cause", lambda s: root_cause.run(s, provider)),
+        ("remediation", remediation.run), ("validator", validator.run)]:
+        g.add_node(name, fn)
+    g.add_edge(START, "supervisor")
+    g.add_conditional_edges("supervisor", lambda s: s["route"], {"investigate":"infrastructure", "finish":END})
+    for a,b in zip(["infrastructure","log_analysis","root_cause","remediation","validator"],
+                   ["log_analysis","root_cause","remediation","validator","supervisor"]):
+        g.add_edge(a,b)
     return g.compile()
