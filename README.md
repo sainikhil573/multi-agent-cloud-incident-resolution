@@ -27,10 +27,10 @@ flowchart TD
  S -->|Valid| H[Pending human decision]
  S -->|Attempts exhausted| E[Escalated]
 ```
-Supervisor routing is deterministic and capped at two attempts. Only root cause diagnosis optionally uses an LLM; other specialists are deterministic components. Unknown or invalid evidence escalates without approval. The MCP server exposes the same synthetic diagnostic functions independently; the graph currently calls them directly, not through an MCP client.
+Supervisor routing is deterministic and capped at two attempts. Only root cause diagnosis optionally uses an LLM; other specialists are deterministic components. Unknown or invalid evidence escalates without approval. Infrastructure and log agents now invoke eight read-only diagnostic tools through actual local stdio MCP sessions. Failed or invalid diagnostic responses trigger bounded escalation; no direct fixture fallback.
 
 ## MCP and AWS
-Run `python -m incidentops.mcp_server` in an MCP-capable stdio client. Tools: `get_metrics`, `get_logs`. For optional Bedrock reasoning, configure AWS credentials via the normal AWS SDK chain, region (`AWS_DEFAULT_REGION`) and `BEDROCK_MODEL_ID` with an accessible Converse-capable model. AWS calls may incur charges. Never commit credentials.
+Run `python -m incidentops.mcp.server` in an MCP-capable stdio client. The graph launches it automatically. See [MCP integration](docs/mcp_integration.md) and [troubleshooting](docs/mcp_troubleshooting.md). For optional Bedrock reasoning, configure AWS credentials via the normal AWS SDK chain, region (`AWS_DEFAULT_REGION`) and `BEDROCK_MODEL_ID` with an accessible Converse-capable model. AWS calls may incur charges. Never commit credentials.
 
 ## Docker
 `docker build -t incidentops .` then `docker run --rm -p 127.0.0.1:8000:8000 -v incidentops-data:/data incidentops`.

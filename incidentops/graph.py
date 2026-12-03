@@ -2,8 +2,10 @@ from langgraph.graph import StateGraph, START, END
 from .models.state import State
 from .agents import supervisor, infrastructure, log_analysis, root_cause, remediation, validator
 from .providers.mock import MockProvider
+from .mcp.client import DiagnosticClient
 
-def build_graph(model_id=None, provider=None):
+def build_graph(model_id=None, provider=None, diagnostic_client=None):
+    client = diagnostic_client if diagnostic_client is not None else DiagnosticClient()
     if provider is None:
         if model_id:
             from .providers.bedrock import BedrockProvider
@@ -18,8 +20,8 @@ def build_graph(model_id=None, provider=None):
             provider = MockProvider()
     g = StateGraph(State)
     for name, fn in [
-        ("supervisor", supervisor.run), ("infrastructure", infrastructure.run),
-        ("log_analysis", log_analysis.run), ("root_cause", lambda s: root_cause.run(s, provider)),
+        ("supervisor", supervisor.run), ("infrastructure", lambda s: infrastructure.run(s, client)),
+        ("log_analysis", lambda s: log_analysis.run(s, client)), ("root_cause", lambda s: root_cause.run(s, provider)),
         ("remediation", remediation.run), ("validator", validator.run)]:
         g.add_node(name, fn)
     g.add_edge(START, "supervisor")

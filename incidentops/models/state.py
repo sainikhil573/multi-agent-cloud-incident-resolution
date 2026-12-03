@@ -16,3 +16,6 @@ class State(TypedDict, total=False):
     valid: bool
     escalated: bool
     trace: list[str]
+    diagnostic_errors: list[str]
+    tool_trace: list[str]
+    dependency_status: str
